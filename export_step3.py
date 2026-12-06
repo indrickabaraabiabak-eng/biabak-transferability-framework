@@ -91,12 +91,22 @@ order = [
     ),
 ]
 
+power_columns = {
+    "test": "Benchmark test", "design": "Validation design", "a_covariate_share": "Nominal a",
+    "replicates": "Replicates", "detected": "Detected", "rate": "Detection rate",
+    "wilson_low": "Wilson 95% low", "wilson_high": "Wilson 95% high",
+    "observed": "Observed statistic", "incompatible_one_sided_5pct": "Incompatible at 5%?",
+}
+tables = [(f"S{n}", df, title) for n, (df, title) in enumerate(order, start=35)]
+tables.insert(5, ("S39b_ACTIVE", C3["power"][list(power_columns)].rename(columns=power_columns),
+                  "Benchmark components used in inference"))
+
 path = OUT / "Supplementary_Tables_Step3_Applicability_Benchmark.xlsx"
 
 readme = []
 
 with pd.ExcelWriter(path, engine="openpyxl") as xw:
-    for n, (df, title) in enumerate(order, start=35):
+    for sheet, df, title in tables:
         df = df.copy()
 
         for c in df.columns:
@@ -105,10 +115,10 @@ with pd.ExcelWriter(path, engine="openpyxl") as xw:
             if str(df[c].dtype) == "category":
                 df[c] = df[c].astype(str)
 
-        sheet = f"S{n}"
+        label = sheet.split("_")[0]
 
         pd.DataFrame(
-            [[f"Table S{n}. {title}"]]
+            [[f"Table {label}. {title}"]]
         ).to_excel(
             xw,
             sheet_name=sheet,
@@ -125,7 +135,7 @@ with pd.ExcelWriter(path, engine="openpyxl") as xw:
 
         readme.append(
             dict(
-                table=f"Table S{n}",
+                table=f"Table {label}",
                 sheet=sheet,
                 title=title,
                 rows=len(df),

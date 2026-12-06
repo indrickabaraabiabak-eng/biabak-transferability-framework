@@ -49,6 +49,8 @@ REAL = pd.DataFrame(real)
 # ---------------------------------------------------------------------------
 B = pd.concat([pickle.load(open(f, "rb")) for f in sorted(glob.glob(str(OUT / "benchmark_checkpoints" / "*.pkl")))],
               ignore_index=True)
+# Cached v1.0.1 replicates contain two retired ranking fields.
+B = B.drop(columns=["auc_excess", "p_auc"], errors="ignore")
 B["prevalence"] = B["prevalence"].round(3)
 B = B[~((B.model == "indicator_kriging") & (B.prevalence > 0.2))].reset_index(drop=True)
 if "single_class_training_folds" in B:
@@ -57,7 +59,6 @@ REAL["prevalence"] = REAL["prevalence"].round(3)
 reg = B[B.task == "regression"].copy()
 reg["detected"] = (reg.r2_cv > 0) & (reg.p < 0.05)
 clf = B[B.task == "classification"].copy()
-clf["detected_ranking"] = (clf.auc_excess > 0.5) & (clf.p_auc < 0.05)
 clf["detected_probability"] = (clf.bss > 0) & (clf.p_bss < 0.05)
 stc = B[B.task == "structure"].copy()
 stc["detected"] = stc.p < 0.05
@@ -69,10 +70,6 @@ for (des, mod, a, b), g in reg.groupby(["design", "model", "a", "b"]):
                    replicates=len(g), detection_rate=g.detected.mean(), median_estimate=g.r2_cv.median(),
                    estimate_p05=q(g.r2_cv, 0.05), estimate_p95=q(g.r2_cv, 0.95), metric="R2cv"))
 for (des, mod, prev, a, b), g in clf.groupby(["design", "model", "prevalence", "a", "b"]):
-    PW.append(dict(task="classification (ranking)", design=des, model=mod, prevalence=prev, a_covariate_share=a,
-                   b_spatial_share=b, replicates=len(g), detection_rate=g.detected_ranking.mean(),
-                   median_estimate=g.auc_excess.median(), estimate_p05=q(g.auc_excess, 0.05),
-                   estimate_p95=q(g.auc_excess, 0.95), metric="AUC of excess risk"))
     PW.append(dict(task="classification (probability)", design=des, model=mod, prevalence=prev, a_covariate_share=a,
                    b_spatial_share=b, replicates=len(g), detection_rate=g.detected_probability.mean(),
                    median_estimate=g.bss.median(), estimate_p05=q(g.bss, 0.05), estimate_p95=q(g.bss, 0.95),
@@ -89,7 +86,8 @@ for _, r in REAL.iterrows():
     if r.task == "regression":
         sim = reg[(reg.design == r.design) & (reg.model == r.model)]; key, obs = "r2_cv", r.r2_cv
     elif r.task == "classification":
-        sim = clf[(clf.design == r.design) & (clf.model == r.model) & (clf.prevalence == r.prevalence)]; key, obs = "auc_excess", r.auc_excess
+        sim = clf[(clf.design == r.design) & (clf.model == r.model) & (clf.prevalence == r.prevalence)]
+        key, obs = "bss", r.bss
     else:
         continue
     for (a, b), g in sim.groupby(["a", "b"]):
@@ -99,13 +97,14 @@ for _, r in REAL.iterrows():
                          percentile_of_observed=100 * np.mean(g[key].values <= obs), compatible_90=bool(lo <= obs <= hi)))
 COMP = pd.DataFrame(comp)
 T = {"benchmark_design": pd.DataFrame([
-        ("covariate share a", ", ".join(map(str, ns["A_LEVELS"]))), ("spatial share b", ", ".join(map(str, ns["B_LEVELS"]))),
+        ("nominal covariate mixing weight a", ", ".join(map(str, ns["A_LEVELS"]))), ("nominal spatial mixing weight b", ", ".join(map(str, ns["B_LEVELS"]))),
         ("spatial covariance", f"exponential, range parameter {ns['RANGE_KM']} km"), ("replicates per scenario", ns["N_REP"]),
         ("prevalences", "0.103 (observed), 0.30"), ("locations", "real 224 boreholes (201 productive for regression)"),
         ("covariates", "the ten continuous covariates at the real boreholes"),
         ("learners", "ridge (alphas by GCV) or logistic (C 0.1) on the ten covariates; ordinary or indicator kriging with per-fold spherical fit"),
         ("designs", "NNDM leave-one-out (primary) and one random 70/30 split"),
-        ("detection rule", "estimate beyond the null and one-sided p < 0.05 (paired t test on losses; Mann-Whitney on excess risk; permutation for structure)")],
+        ("detection rule", "Positive R2cv or Brier skill and one-sided p < 0.05 for paired losses. Spatial structure uses the short-lag permutation test."),
+        ("finite-sample variance", "The standardized components may be correlated, so their nominal mixing weights need not equal their realized variance fractions.")],
         columns=["element", "setting"]),
      "benchmark_power": PW, "benchmark_all_replicates": B, "real_data_same_evaluators": REAL,
      "compatibility_observed": COMP}

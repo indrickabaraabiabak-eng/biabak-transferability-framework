@@ -34,8 +34,7 @@ def clf_fast(y, folds, Xp):
         p[te] = LogisticRegression(C=0.1, max_iter=2000).fit(sc.transform(Xp[tr]), y[tr]).predict_proba(sc.transform(Xp[te]))[:, 1]
     idx = np.concatenate([te for te, _ in folds]); y_, b_, p_ = y[idx], b[idx], p[idx]
     lb, lm = (b_ - y_) ** 2, (p_ - y_) ** 2
-    auc_, pa = g["excess_auc_p"](y_, p_ - b_)
-    return dict(bss=1 - lm.mean() / lb.mean(), p_bss=g["paired_p"](lb, lm), auc_excess=auc_, p_auc=pa)
+    return dict(bss=1 - lm.mean() / lb.mean(), p_bss=g["paired_p"](lb, lm))
 
 # ---- part 1: covariate-only scenarios, more replicates ----
 PLAN = [(0.0, 300), (0.05, 100), (0.10, 100), (0.20, 100), (0.35, 100)]

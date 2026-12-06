@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+- The primary NNDM classification test and the synthetic probability-skill benchmark use Brier skill. Ordinary pooled ROC AUC is descriptive.
+- `biabak report` reconstructs Tables S29b and S43 from public summaries. The adjusted AUC is confined to the constant-forecast counterexample.
+- Documented which borehole information appears on the regional maps and how to request individual records and derived rasters.
+
 ## 1.0.1 (2026-09-29)
 - Public-release sanitation: removed record-level borehole records, locality names, coordinates and row-level hydraulic/covariate outputs from redistributed supplementary material because the provider conditions do not permit redistribution.
 - Preserved supplementary table numbering by replacing restricted record-level tables with data-access statements.

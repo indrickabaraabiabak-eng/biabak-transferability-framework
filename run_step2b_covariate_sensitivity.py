@@ -37,7 +37,8 @@ for task, d in [("regression", full[full.productive == 1].reset_index(drop=True)
             if task == "regression":
                 r["r2_cv"] = 1 - np.sum((y - p) ** 2) / np.sum((y - base) ** 2)
             else:
-                r["bss"] = 1 - np.mean((p - y) ** 2) / np.mean((base - y) ** 2); r["auc_excess_risk"] = auc(y, p - base)
+                r["bss"] = 1 - np.mean((p - y) ** 2) / np.mean((base - y) ** 2)
+                r["auc"] = auc(y, p)
             rows.append(r)
         print(task, vname, f"{time.time()-t0:.0f}s", flush=True)
 M.CONTINUOUS[:] = CONT0; M.CATEGORICAL[:] = CAT0

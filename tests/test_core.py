@@ -1,20 +1,7 @@
 """Minimal unit tests of the core quantities used by the BIABAK Transferability Framework (run: python -m pytest -q)."""
 import numpy as np
 import pandas as pd
-from scipy.stats import rankdata
 from biabak import variography as V, validation as VAL, models as M
-
-
-def auc(y, s):
-    n1 = y.sum(); n0 = len(y) - n1; r = rankdata(s)
-    return (r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
-
-
-def test_excess_risk_auc_of_constant_forecast_is_one_half():
-    rng = np.random.default_rng(0)
-    y = (rng.random(200) < 0.1).astype(int)
-    base = rng.uniform(0.05, 0.15, 200)          # fold-specific prevalences
-    assert abs(auc(y, base - base) - 0.5) < 1e-12
 
 
 def test_r2cv_is_zero_for_the_training_mean():

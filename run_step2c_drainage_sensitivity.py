@@ -31,7 +31,6 @@ import numpy as np
 import pandas as pd
 import rasterio
 from pyproj import Transformer
-from scipy.stats import rankdata
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
@@ -69,18 +68,6 @@ def sample_drainage(df: pd.DataFrame, raster_path: Path) -> np.ndarray:
             vals[i] = float(v)
 
     return vals
-
-
-def rank_auc(y: np.ndarray, scores: np.ndarray) -> float:
-    """AUC with average-rank tie handling, equivalent to Mann-Whitney AUC."""
-    y = np.asarray(y, dtype=int)
-    scores = np.asarray(scores, dtype=float)
-    n1 = int(y.sum())
-    n0 = int(len(y) - n1)
-    if n1 == 0 or n0 == 0:
-        return np.nan
-    r = rankdata(scores, method="average")
-    return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
 
 def run_variant(task: str, d: pd.DataFrame, folds, variant: str,
@@ -158,15 +145,13 @@ def run_variant(task: str, d: pd.DataFrame, folds, variant: str,
                 )
                 row["bss"] = np.nan
                 row["auc_raw"] = np.nan
-                row["auc_excess_risk"] = np.nan
             else:
                 yy, pp, bb = y[ok], p[ok], base[ok]
                 row["r2_cv"] = np.nan
                 row["bss"] = float(
                     1 - np.mean((pp - yy) ** 2) / np.mean((bb - yy) ** 2)
                 )
-                row["auc_raw"] = float(roc_auc_score(yy, pp))
-                row["auc_excess_risk"] = rank_auc(yy, pp - bb)
+                row["auc_raw"] = float(roc_auc_score(yy, pp)) if len(np.unique(yy)) == 2 else np.nan
 
             rows.append(row)
 
@@ -275,7 +260,7 @@ def main() -> None:
 
     # Pairwise deltas: 14-covariate metric minus 13-covariate metric.
     pairs = []
-    metrics = ["r2_cv", "bss", "auc_raw", "auc_excess_risk"]
+    metrics = ["r2_cv", "bss", "auc_raw"]
     for (task, model), g in summary.groupby(["task", "model"]):
         a = g[g["variant"] == "baseline_13"]
         b = g[g["variant"] == "plus_drainage_14"]

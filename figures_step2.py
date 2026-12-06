@@ -16,6 +16,7 @@ _mf.Figure.savefig = _save_png_and_pdf
 
 
 from biabak import config as C
+from biabak.reporting import constant_forecast
 
 OUT = C.OUT_DIR / "step2"
 T = pickle.load(open(OUT / "step2_tables.pkl", "rb"))
@@ -105,7 +106,7 @@ for tag, rm, cm in [("", RM_MAIN, CM_MAIN), ("_full", RM, CM)]:
     fig.legend(h_, [lab for _, lab in rm], loc="lower center", ncol=min(5, len(rm)) if tag == "" else 4, frameon=False, fontsize=8, bbox_to_anchor=(0.5, -0.01))
     fig.tight_layout(rect=(0, 0.1, 1, 1)); fig.savefig(OUT / f"Fig_V2_regression_by_design{tag}.png", bbox_inches="tight"); plt.close(fig)
     fig, axs = plt.subplots(2, 1, figsize=(7.2, 6.6), sharex=True)
-    design_panel(axs[0], "classification", cm, "auc_excess_risk", "auc_excess_risk", "excess-risk AUC", ylim=(0.15, 1.0), ref=0.5)
+    design_panel(axs[0], "classification", cm, "auc", "auc", "Pooled ROC AUC (descriptive)", ylim=(0.15, 1.0), ref=0.5)
     letter(axs[0], "(a)", -0.12)
     design_panel(axs[1], "classification", cm, "bss", "bss", "Brier skill score", ylim=(-0.5, 0.2))
     letter(axs[1], "(b)", -0.12, 1.04)
@@ -129,4 +130,18 @@ for ax, task, models, ylab, let in [(axs[0], "regression", [("ordinary_kriging",
     ax.set_ylim(*((-1.05, 0.3) if task == "regression" else (-0.6, 0.6))); letter(ax, let, -0.2)
     ax.legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2)
 fig.tight_layout(); fig.savefig(OUT / "Fig_V4_skill_by_distance.png", bbox_inches="tight"); plt.close(fig)
+
+counterexample = constant_forecast(T["fold_metadata"])
+positions = np.arange(len(counterexample))
+fig, ax = plt.subplots(figsize=(7.2, 3.2))
+ax.scatter(positions - 0.08, counterexample["Ordinary ROC AUC"], color="#4C72B0", label="Ordinary pooled ROC AUC")
+ax.scatter(positions + 0.08, counterexample["Adjusted AUC (not used)"], marker="s", color="#C44E52",
+           label="Adjusted AUC (counterexample)")
+ax.set_xticks(positions, [DLAB[d] for d in counterexample["Validation design"]], rotation=25, ha="right")
+ax.set_ylabel("AUC for a constant forecast of 0.10")
+ax.set_ylim(0, 1)
+ax.legend(frameon=False)
+fig.tight_layout()
+fig.savefig(OUT / "Fig_S6_constant_forecast.png", bbox_inches="tight")
+plt.close(fig)
 print("figures written")

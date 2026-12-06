@@ -22,6 +22,7 @@ STEPS = [
     "analyze_step3.py",
     "audit_extras.py",
     "analyze_step3c.py",
+    "make_final_s5.py",
     "figures_step3.py",
     "export_step3.py",
 ]
@@ -31,6 +32,7 @@ skip = {
     "run_step3c_extension.py",
     "analyze_step3.py",
     "analyze_step3c.py",
+    "make_final_s5.py",
     "export_step3.py",
 } if "--skip-benchmark" in sys.argv else set()
 

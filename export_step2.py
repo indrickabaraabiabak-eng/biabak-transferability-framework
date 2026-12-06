@@ -5,6 +5,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Font, Alignment, PatternFill
 from openpyxl.utils import get_column_letter
 from biabak import config as C, models as M
+from biabak.reporting import write_report
 OUT = C.OUT_DIR / "step2"
 T = pickle.load(open(OUT / "step2_tables.pkl", "rb"))
 hp = pd.DataFrame(list(M.HYPERPARAMETERS.items()), columns=["model or step", "setting"])
@@ -63,3 +64,4 @@ for ws in wb.worksheets:
         L = max(len(str(c.value)) if c.value is not None else 0 for c in col)
         ws.column_dimensions[get_column_letter(i)].width = min(max(10, L + 2), 50)
 wb.save(path); print(path, [(r["sheet"], r["rows"]) for r in readme])
+print(write_report(path))

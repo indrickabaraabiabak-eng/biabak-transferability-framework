@@ -28,7 +28,7 @@ heads = ["Inputs", "Diagnostics", "Validation", "Inference", "Reporting"]
 boxes = {0: [("point observations", False), ("pre-decision" + chr(10) + "covariates", False), ("prediction domain", False)],
          1: [("archive audit", False), ("structure tested" + chr(10) + "against chance", False)],
          2: [("leakage-controlled\nfitting", False), ("distance-matched\ndesigns (NNDM)", False)],
-         3: [("skill vs fold\nbaselines", False), ("excess-risk AUC", True), ("area of\napplicability", False), ("detection\nbenchmark", True)],
+         3: [("skill vs fold\nbaselines", True), ("pooled ROC AUC\n(descriptive)", False), ("area of\napplicability", False), ("detection\nbenchmark", True)],
          4: [("generalization\ndistances", False), ("skill with\nintervals", False), ("detection limits", True)]}
 for c, x in enumerate(cols_x):
     ax.add_patch(FancyBboxPatch((x, 54), W, 6, boxstyle="round,pad=0.2,rounding_size=0.8", fc="#34495e", ec="none"))

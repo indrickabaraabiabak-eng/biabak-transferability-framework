@@ -1,5 +1,8 @@
 # BIABAK public-release sanitation notes
 
+These notes document the v1.0.1 public files. The current README describes the regional maps and
+the data distributed with the revised analysis.
+
 Provider conditions do not permit redistribution of individual borehole records or row-level derived data.
 
 ## Replace in the repository before a new public release

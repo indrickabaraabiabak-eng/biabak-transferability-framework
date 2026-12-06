@@ -1,9 +1,7 @@
 cff-version: 1.2.0
-message: "If you use the BIABAK Transferability Framework code package, please cite the article and the archived release."
+message: "For this development version, cite the repository and the commit used. The v1.0.1 archive is identified in the README."
 title: "BIABAK Transferability Framework: reproducible transferability audit for point-based environmental predictions"
-version: "1.0.1"
-doi: "10.5281/zenodo.23038162"
-date-released: 2026-09-29
+version: "1.1.0.dev0"
 authors:
   - family-names: "Abara A Biabak"
     given-names: "Indrick"

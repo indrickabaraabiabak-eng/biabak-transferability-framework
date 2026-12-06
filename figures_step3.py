@@ -56,12 +56,10 @@ if not step3b.exists():
     raise SystemExit(0)
 T = pickle.load(open(step3b, "rb"))
 PW = T["benchmark_power"]
-fig, axs = plt.subplots(2, 3, figsize=(7.4, 5.2), sharey=True)
+fig, axs = plt.subplots(2, 2, figsize=(7.2, 5.2), sharey=True)
 panels = [("regression", "ridge", np.nan, r"regression, ridge"), ("regression", "kriging", np.nan, "regression, ordinary kriging"),
-          ("classification (ranking)", "logistic", 0.103, "ranking, logistic, 10.3% failures"),
-          ("classification (ranking)", "logistic", 0.3, "ranking, logistic, 30% failures"),
           ("classification (probability)", "logistic", 0.103, "probability (BSS), logistic, 10.3%"),
-          ("classification (ranking)", "indicator_kriging", 0.103, "ranking, indicator kriging, 10.3%")]
+          ("classification (probability)", "logistic", 0.3, "probability (BSS), logistic, 30%")]
 cols = {0.0: "#1b9e77", 0.25: "#d95f02", 0.5: "#7570b3"}
 for ax, (task, model, prev, title), let in zip(axs.ravel(), panels, "abcdef"):
     for des, ls in [("nndm_loo", "-"), ("random_single", ":")]:
@@ -73,9 +71,9 @@ for ax, (task, model, prev, title), let in zip(axs.ravel(), panels, "abcdef"):
             if g.empty: continue
             ax.plot(g.a_covariate_share, g.detection_rate, ls, color=col, marker="o", ms=3, lw=1.1,
                     label=f"b = {b}, {'NNDM' if des == 'nndm_loo' else 'random 70/30'}")
-    ax.axhline(0.8, color="k", lw=0.6, ls="--"); ax.axhline(0.05, color="grey", lw=0.6, ls="--")
     ax.set_ylim(-0.02, 1.02)
-    ax.set_xlabel("covariate share a"); letter(ax, f"({let})", -0.18, 1.04)
+    ax.set_title(title, fontsize=8)
+    ax.set_xlabel("nominal covariate weight a"); letter(ax, f"({let})", -0.18, 1.04)
 for ax in axs.ravel(): ax.tick_params(labelleft=True)
 for ax in axs[:, 0]: ax.set_ylabel("detection rate")
 h, l = axs[0, 0].get_legend_handles_labels()
@@ -87,7 +85,7 @@ REAL = T["real_data_same_evaluators"]; Ball = T["benchmark_all_replicates"]
 fig, axs = plt.subplots(1, 3, figsize=(7.4, 2.8))
 for ax, (task, model, key, lab, let) in zip(axs, [("regression", "ridge", "r2_cv", r"$R^2_{cv}$, ridge", "(a)"),
                                                    ("regression", "kriging", "r2_cv", r"$R^2_{cv}$, kriging", "(b)"),
-                                                   ("classification", "logistic", "auc_excess", "excess-risk AUC, logistic regression", "(c)")]):
+                                                   ("classification", "logistic", "bss", "Brier skill score, logistic regression", "(c)")]):
     for b, off, col in [(0.0, -0.15, cols[0.0]), (0.25, 0.0, cols[0.25]), (0.5, 0.15, cols[0.5])]:
         s = Ball[(Ball.task == task) & (Ball.model == model) & (Ball.design == "nndm_loo") & np.isclose(Ball.b, b)]
         if task == "classification":
@@ -99,10 +97,10 @@ for ax, (task, model, key, lab, let) in zip(axs, [("regression", "ridge", "r2_cv
     obs = REAL[(REAL.task == task) & (REAL.model == model) & (REAL.design == "nndm_loo")][key].iloc[0]
     ax.axhline(obs, color="#C44E52", lw=1.3, label=f"observed ({obs:.3f})")
     ax.set_xticks(range(len(aa))); ax.set_xticklabels([f"{a_:.2f}" for a_ in aa])
-    ax.set_xlabel("covariate share a"); ax.set_ylabel(lab); letter(ax, let, -0.3)
+    ax.set_xlabel("nominal covariate weight a"); ax.set_ylabel(lab); letter(ax, let, -0.3)
     ax.legend(frameon=False, loc="upper left", fontsize=7)
 from matplotlib.patches import Patch
-fig.legend([Patch(color=cols[b]) for b in (0.0, 0.25, 0.5)], ["spatial share b = 0", "b = 0.25", "b = 0.5"],
+fig.legend([Patch(color=cols[b]) for b in (0.0, 0.25, 0.5)], ["nominal spatial weight b = 0", "b = 0.25", "b = 0.5"],
            loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.05))
 fig.tight_layout(rect=(0, 0.06, 1, 1)); fig.savefig(OUT / "Fig_B3_observed_vs_simulated.png", bbox_inches="tight"); plt.close(fig)
 print("figures written")

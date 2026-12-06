@@ -44,9 +44,8 @@ def clf_metrics(g):
     if 0 < y.sum() < len(y):
         out["auc"] = roc_auc_score(y, p) if np.std(p) > 0 else 0.5
         out["average_precision"] = average_precision_score(y, p)
-        out["auc_excess_risk"] = roc_auc_score(y, p - b) if np.std(p - b) > 0 else 0.5
     else:
-        out["auc"] = out["average_precision"] = out["auc_excess_risk"] = np.nan
+        out["auc"] = out["average_precision"] = np.nan
     bs, bref = np.mean((p - y) ** 2), np.mean((b - y) ** 2)
     out.update(brier=bs, brier_reference=bref, bss=1 - bs / bref)
     hard = p >= 0.5
@@ -67,8 +66,6 @@ def _fast(task, y, p, b, key):
     if key == "bss":
         br = np.mean((b - y) ** 2)
         return 1 - np.mean((p - y) ** 2) / br if br > 0 else np.nan
-    if key == "auc_excess_risk":
-        p = p - b
     n1 = y.sum(); n0 = len(y) - n1
     if n1 == 0 or n0 == 0:
         return np.nan
@@ -97,11 +94,17 @@ for (task, design, model), g in P.groupby(["task", "design", "model"]):
     fn = reg_metrics if task == "regression" else clf_metrics
     r = dict(task=task, design=design, model=model, **fn(g))
     unit = "fold" if design in BLOCK else "N"
-    for key in (["r2_cv"] if task == "regression" else ["bss", "auc", "auc_excess_risk"]):
+    for key in (["r2_cv"] if task == "regression" else ["bss", "auc"]):
         lo, hi, pos = bootstrap(g.reset_index(drop=True), fn, key, unit, task)
         r[f"{key}_ci_low"], r[f"{key}_ci_high"] = lo, hi
         if key in ("r2_cv", "bss"):
             r[f"{key}_share_bootstrap_positive"] = pos
+    if task == "classification":
+        # v1.0.1 allocated a third bootstrap stream here. Consume the same
+        # draws to preserve the published intervals for subsequent models.
+        units = g[unit].nunique()
+        for _ in range(N_BOOT):
+            rng.integers(0, units, units)
     r["bootstrap_unit"] = "held-out block" if unit == "fold" else "borehole"
     rows.append(r)
 
@@ -113,7 +116,7 @@ for (task, model, fold), g in P[P.design == "random_repeated_100"].groupby(["tas
 REP = pd.DataFrame(rep)
 T["per_split_random_repeated"] = REP
 for (task, model), g in REP.groupby(["task", "model"]):
-    keys = ["r2_cv", "rmse"] if task == "regression" else ["auc", "auc_excess_risk", "bss", "sensitivity_at_0.5", "f1_productive_at_0.5", "accuracy_at_0.5"]
+    keys = ["r2_cv", "rmse"] if task == "regression" else ["auc", "bss", "sensitivity_at_0.5", "f1_productive_at_0.5", "accuracy_at_0.5"]
     r = dict(task=task, design="random_repeated_100", model=model, n=int(g.n.sum()))
     for k in keys:
         r[f"{k}_median"] = g[k].median()

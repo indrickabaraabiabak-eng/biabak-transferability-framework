@@ -37,7 +37,15 @@ def main():
         help="Skip the computationally intensive benchmark simulations"
     )
 
+    report_parser = subparsers.add_parser("report", help="Reproduce Tables S29b and S43 from the public validation workbook")
+    report_parser.add_argument("--input", type=Path, help="Workbook containing Tables S27 and S29")
+    report_parser.add_argument("--output", type=Path, help="Path for the two-table report")
     args = parser.parse_args()
+
+    if args.command == "report":
+        from biabak.reporting import VALIDATION_WORKBOOK, REPORT_WORKBOOK, write_report
+        print(write_report(args.input or VALIDATION_WORKBOOK, args.output or REPORT_WORKBOOK))
+        return
 
     if args.command == "run":
         _validate_inputs()

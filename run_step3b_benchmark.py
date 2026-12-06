@@ -109,13 +109,6 @@ def paired_p(loss_base, loss_model):
     return float(stats.ttest_1samp(d, 0.0, alternative="greater").pvalue)
 
 
-def excess_auc_p(y, s):
-    if y.sum() == 0 or y.sum() == len(y):
-        return np.nan, np.nan
-    u = stats.mannwhitneyu(s[y == 1], s[y == 0], alternative="greater")
-    return u.statistic / (y.sum() * (len(y) - y.sum())), float(u.pvalue)
-
-
 def evaluate_reg(y, folds, D, PA, Xp):
     n = len(y); p_r = np.empty(n); p_k = np.empty(n); b = np.empty(n)
     for te, tr in folds:
@@ -158,8 +151,7 @@ def evaluate_clf(y, folds, D, PA, Xp, with_ik):
         if np.isnan(p).all():
             continue
         lb, lm = (b_ - y_) ** 2, (p - y_) ** 2
-        auc_, pa = excess_auc_p(y_, p - b_)
-        out[name] = dict(bss=1 - lm.mean() / lb.mean(), p_bss=paired_p(lb, lm), auc_excess=auc_, p_auc=pa)
+        out[name] = dict(bss=1 - lm.mean() / lb.mean(), p_bss=paired_p(lb, lm))
     return out
 
 

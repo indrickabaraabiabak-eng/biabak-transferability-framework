@@ -21,7 +21,7 @@ for (task, design, model), g in P.groupby(["task", "design", "model"]):
         r["r2_cv"] = 1 - np.sum((y - pred) ** 2) / np.sum((y - base) ** 2)
     else:
         r["bss"] = 1 - np.mean((pred - y) ** 2) / np.mean((base - y) ** 2)
-        r["auc_excess_risk"] = roc_auc_score(y, pred - base) if len(np.unique(y)) == 2 else np.nan
+        r["auc"] = roc_auc_score(y, pred) if len(np.unique(y)) == 2 else np.nan
     rows.append(r)
 
 S = pd.DataFrame(rows)
